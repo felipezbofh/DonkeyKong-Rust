@@ -328,6 +328,17 @@ impl NameRegState {
                 self.key_repeat_clock_s = 0.0;
                 self.focused_key_index = (self.focused_key_index + 1) % KEY_COUNT;
             }
+            if input.is_action_triggered(Action::MenuUp) {
+                self.key_repeat_clock_s = 0.0;
+                self.focused_key_index = (self.focused_key_index + KEY_COUNT - KEYS_PER_ROW) % KEY_COUNT;
+            }
+            if input.is_action_triggered(Action::MenuDown) {
+                self.key_repeat_clock_s = 0.0;
+                self.focused_key_index = (self.focused_key_index + KEYS_PER_ROW) % KEY_COUNT;
+            }
+        }
+        if input.is_action_triggered(Action::MenuBack) && !self.score_registered {
+            self.input_name.pop();
         }
         if input.is_action_triggered(Action::MenuEnter) && self.input_name.len() < SCORE_NAME_LEN {
             let input_key = self.key_pad[self.focused_key_index].key;
@@ -468,6 +479,63 @@ mod tests {
         reg.update(0.016, &input, &mut hs);
         assert_eq!(hs.get_top_hiscore(), 1500);
         assert_eq!(hs.get_hiscore_table()[HISCORE_TABLE_SIZE - 1].name, "AB-");
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn name_registration_supports_vertical_grid_and_gamepad_back() {
+        let path = std::env::temp_dir().join("dk_rust_test_pad_reg_hiscore.ini");
+        let _ = std::fs::remove_file(&path);
+        let mut hs = HiscoresState::new(&path);
+        hs.load_hiscores();
+
+        let mut reg = NameRegState::new();
+        reg.on_enter(2500);
+
+        let mut input = InputState::new();
+        // Enter 'A'
+        input.record_gamepad_action_pressed(Action::MenuEnter);
+        reg.update(0.016, &input, &mut hs);
+        input.update_key_states();
+        input.record_gamepad_action_released(Action::MenuEnter);
+        input.update_key_states();
+
+        // Move down 1 row ('A' -> 'K') and enter 'K'
+        input.record_gamepad_action_pressed(Action::MenuDown);
+        reg.update(0.2, &input, &mut hs);
+        input.update_key_states();
+        input.record_gamepad_action_released(Action::MenuDown);
+        input.update_key_states();
+
+        input.record_gamepad_action_pressed(Action::MenuEnter);
+        reg.update(0.016, &input, &mut hs);
+        input.update_key_states();
+        input.record_gamepad_action_released(Action::MenuEnter);
+        input.update_key_states();
+
+        // Press MenuBack (RUB) to delete 'K', move down again ('K' -> 'U'), enter 'U' twice -> "AUU"
+        input.record_gamepad_action_pressed(Action::MenuBack);
+        reg.update(0.016, &input, &mut hs);
+        input.update_key_states();
+        input.record_gamepad_action_released(Action::MenuBack);
+        input.update_key_states();
+
+        input.record_gamepad_action_pressed(Action::MenuDown);
+        reg.update(0.2, &input, &mut hs);
+        input.update_key_states();
+        input.record_gamepad_action_released(Action::MenuDown);
+        input.update_key_states();
+
+        input.record_gamepad_action_pressed(Action::MenuEnter);
+        reg.update(0.016, &input, &mut hs);
+        input.update_key_states();
+        input.record_gamepad_action_released(Action::MenuEnter);
+        input.update_key_states();
+
+        input.record_gamepad_action_pressed(Action::MenuEnter);
+        reg.update(0.016, &input, &mut hs);
+        assert_eq!(hs.get_hiscore_table()[HISCORE_TABLE_SIZE - 1].name, "AUU");
 
         let _ = std::fs::remove_file(&path);
     }

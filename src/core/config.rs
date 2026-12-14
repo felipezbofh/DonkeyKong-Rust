@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
+use crate::core::gamepad::ControllerProfile;
 use crate::core::global::GlobalSettings;
 use crate::core::input::{ControlScheme, ARROWS_CONTROL_SCHEME, WASD_CONTROL_SCHEME};
 use crate::core::log::{log, LogLevel, FMT_BOLD, FMT_CLEAR};
@@ -91,6 +92,7 @@ pub struct AppConfig {
     pub target_fps_hz: f32,
     pub is_fullscreen: bool,
     pub control_scheme: &'static ControlScheme,
+    pub controller_profile: ControllerProfile,
     pub global: GlobalSettings,
 }
 
@@ -100,6 +102,7 @@ impl Default for AppConfig {
             target_fps_hz: 60.0,
             is_fullscreen: false,
             control_scheme: &ARROWS_CONTROL_SCHEME,
+            controller_profile: ControllerProfile::Auto,
             global: GlobalSettings::default(),
         }
     }
@@ -205,6 +208,19 @@ pub fn load_config(path: impl AsRef<Path>) -> AppConfig {
         }
     }
 
+    if let Some(value) = ini.get("core", "controller_profile") {
+        if let Some(profile) = ControllerProfile::parse_config(value) {
+            cfg.controller_profile = profile;
+            log_set_value("controller_profile", profile.as_config_str());
+        } else {
+            log_invalid_value(
+                "controller_profile",
+                value,
+                "expected auto, ps5, xbox, or generic.",
+            );
+        }
+    }
+
     if let Some(value) = ini.get("core", "debug_mode") {
         match value.parse::<i32>() {
             Ok(v) => {
@@ -276,11 +292,15 @@ mod tests {
     #[test]
     fn parse_ini_sections_and_global_keys() {
         let ini = IniFile::parse(
-            "NAME0 = CAT\nSCORE0 = 500\n\n[core]\ntarget_fps_hz = 60\ncontrol_scheme = wasd\n",
+            "NAME0 = CAT\nSCORE0 = 500\n\n[core]\ntarget_fps_hz = 60\ncontrol_scheme = wasd\ncontroller_profile = ps5\n",
         );
         assert_eq!(ini.get("", "NAME0"), Some("CAT"));
         assert_eq!(ini.get("", "SCORE0"), Some("500"));
         assert_eq!(ini.get("core", "target_fps_hz"), Some("60"));
         assert_eq!(ini.get("core", "control_scheme"), Some("wasd"));
+        assert_eq!(
+            ControllerProfile::parse_config(ini.get("core", "controller_profile").unwrap()),
+            Some(ControllerProfile::Ps5)
+        );
     }
 }

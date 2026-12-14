@@ -21,6 +21,7 @@ Originally implemented in C++ with Allegro5, the entire engine—state machine, 
 - Persistent local high-score table (`assets/hiscores.ini`) with arcade keypad name registration
 - Barrels (regular, blue, and wild), fireballs, firefoxes, springs, elevators, conveyors, Pauline's pickups, Bonus clock, and Hammer power-up
 - Mario and Luigi playable character sprite sheets
+- Native game controller support with **PS5 DualSense**, **Xbox**, and **Generic** profiles (`auto`-detected or selectable on the menu / `dk_config.ini`)
 - Aspect-preserving scaling from the native `224x256` arcade playfield to any window size (default `672x768`, 3× scale)
 - Built-in procedural fallback sprites, synthesized WAV audio, and 8x8 pixel font (with automatic loading of external PNG sprite sheets, WAV files, or TTF font if placed locally in `assets/`)
 
@@ -87,6 +88,26 @@ Global keys:
 - `P` — Toggle runtime stats overlay
 - `Tab` — Toggle debug hitbox/overlay drawing
 
+### Game Controllers (`PS5`, `Xbox`, `Generic`)
+
+Native controller support is built in (macOS `GameController.framework` + `IOKit` HID fallback, Linux `/dev/input/js*`, Windows `XInput` + `winmm`), with automatic detection or manual selection via `controller_profile = auto | ps5 | xbox | generic` (can also be cycled live on the menu with `D-Pad Left/Right`, `L1`/`R1`, `LB`/`RB`, or `Select`).
+
+| Action | PS5 (`ps5`) | Xbox (`xbox`) | Generic (`generic`) |
+|---|---|---|---|
+| Move / Climb | Left Stick or D-Pad | Left Stick or D-Pad | Left Stick or D-Pad |
+| Jump | `Cross` or `Square` | `A` or `X` | `South`, `West`, or `East` |
+| Title / Menu Start | `Cross` or `Options` | `A` or `Menu` | `South` or `Start` |
+| Menu Cycle Pad Profile | `D-Pad L/R`, `L1`/`R1`, `Create` | `D-Pad L/R`, `LB`/`RB`, `View` | `D-Pad L/R`, `L1`/`R1`, `Select` |
+| Menu Back to Title | `Circle` | `B` | `Select` |
+| Skip Cutscene | `Cross` or `Square` | `A` or `X` | `South` or `West` |
+| High Score Keypad Move | Stick / D-Pad / `L1`/`R1` | Stick / D-Pad / `LB`/`RB` | Stick / D-Pad / `L1`/`R1` |
+| High Score Select / RUB | `Cross` / `Circle` | `A` / `B` | `South` or `Start` / `East` |
+| Pause / Resume | `Options` (`Cross` resumes) | `Menu` (`A` resumes) | `Start` (`South` resumes) |
+| Paused → Return to Menu | `Circle` | `B` | `Select` |
+| Stats / Debug Overlay | `R3` / `L3` | `R3` / `L3` | `R3` / `L3` |
+| Force Next Level (debug) | `Triangle` | `Y` | `North` |
+| Quit Game | `Create + Options` (or `PS`) | `View + Menu` (or `Xbox`) | `Select + Start` (or `Home`) |
+
 ## Configuration
 
 Optional configuration is loaded from `assets/dk_config.ini` using Allegro-style INI syntax under `[core]`. If omitted, built-in defaults are used:
@@ -97,6 +118,7 @@ target_fps_hz = 60
 window_width_px = 672
 window_height_px = 768
 control_scheme = arrows
+controller_profile = auto
 debug_mode = 0
 invulnerable_mode = 0
 classic_mode = 1
@@ -104,6 +126,7 @@ fullscreen = 0
 ```
 
 - `control_scheme`: `arrows` or `wasd`
+- `controller_profile`: `auto`, `ps5`, `xbox`, or `generic`
 - `debug_mode`, `invulnerable_mode`, `classic_mode`, `fullscreen`: integer booleans (`1` to enable, `0` to disable)
 - `window_width_px`, `window_height_px`: minimum `224` × `256`
 
@@ -113,7 +136,7 @@ fullscreen = 0
 - `src/assets/` — sprite sheets, sound loader/resampler, bitmap/TTF fonts, cutscenes, animations, and procedural fallbacks
 - `src/game/` — stage layouts (`classic_barrels`, `classic_factory`, `classic_elevators`, `classic_rivets`), simulation, world objects, and intermissions
 - `src/title/`, `src/menu/`, `src/hud/`, `src/hiscores/` — UI states and persistent `assets/hiscores.ini` leaderboard
-- `src/core/` — INI config, math, PRNG, input state, animation helpers, and logging
+- `src/core/` — INI config, math, PRNG, keyboard + gamepad input (`gamepad/` OS backends & profiles), animation helpers, and logging
 - `assets/` — runtime data (`hiscores.ini`) plus gitignored local `sprites/` and `sounds/` directories (if populated locally)
 - `scripts/` — ROM asset extractor (`extract_rom_assets.py`, pure Python stdlib)
 - `examples/` — helper tools (`export_wavs.rs`)

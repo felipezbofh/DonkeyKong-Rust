@@ -7,6 +7,7 @@ use donkey_kong_1981::assets::sounds::{load_sound_bytes, QuadSndAudio, SoundId};
 use donkey_kong_1981::assets::sprites::{load_sprite_sheets, LoadedSpriteSheet, SpriteSheetId};
 use donkey_kong_1981::backend::{Audio, Renderer, Rgb};
 use donkey_kong_1981::core::config::load_config;
+use donkey_kong_1981::core::gamepad::GamepadManager;
 use donkey_kong_1981::core::global::GlobalSettings;
 use donkey_kong_1981::core::input::{InputState, Key};
 use donkey_kong_1981::core::log::{log, LogLevel};
@@ -155,7 +156,7 @@ fn draw_filled_rounded_rect(x1: f32, y1: f32, x2: f32, y2: f32, r: f32, color: C
     draw_circle(x2 - r, y2 - r, r, color);
 }
 
-const KEY_MAPPINGS: [(KeyCode, Key); 15] = [
+const KEY_MAPPINGS: [(KeyCode, Key); 16] = [
     (KeyCode::N, Key::N),
     (KeyCode::A, Key::A),
     (KeyCode::D, Key::D),
@@ -167,11 +168,34 @@ const KEY_MAPPINGS: [(KeyCode, Key); 15] = [
     (KeyCode::Down, Key::Down),
     (KeyCode::Enter, Key::Enter),
     (KeyCode::Space, Key::Space),
+    (KeyCode::Backspace, Key::Backspace),
     (KeyCode::Escape, Key::Escape),
     (KeyCode::Tab, Key::Tab),
     (KeyCode::O, Key::O),
     (KeyCode::P, Key::P),
 ];
+
+fn toggle_debug_draw(global: &mut GlobalSettings) {
+    global.is_debug_draw = !global.is_debug_draw;
+    let state_str = if global.is_debug_draw { "on" } else { "off" };
+    log(LogLevel::Info, &format!("debug mode {state_str}"));
+}
+
+fn toggle_pause_state(is_paused: &mut bool) {
+    *is_paused = !*is_paused;
+    let pause_str = if *is_paused {
+        "paused game"
+    } else {
+        "unpaused game"
+    };
+    log(LogLevel::Info, pause_str);
+}
+
+fn toggle_stats_overlay(is_stat_draw: &mut bool) {
+    *is_stat_draw = !*is_stat_draw;
+    let stats_str = if *is_stat_draw { "enabling" } else { "disabling" };
+    log(LogLevel::Info, &format!("{stats_str} runtime stats output"));
+}
 
 fn main() {
     let mut cfg = load_config(CONFIG_FILEPATH);
@@ -243,6 +267,7 @@ fn main() {
 
         let mut input = InputState::new();
         input.set_control_scheme(cfg.control_scheme);
+        let mut gamepad = GamepadManager::new(cfg.controller_profile);
 
         let mut title = TitleState::new();
         let mut menu = MenuState::new();
@@ -287,29 +312,9 @@ fn main() {
                 if is_key_pressed(mq_key) {
                     match mq_key {
                         KeyCode::Escape => is_running = false,
-                        KeyCode::Tab => {
-                            cfg.global.is_debug_draw = !cfg.global.is_debug_draw;
-                            let state_str = if cfg.global.is_debug_draw { "on" } else { "off" };
-                            log(LogLevel::Info, &format!("debug mode {state_str}"));
-                        }
-                        KeyCode::O => {
-                            is_paused = !is_paused;
-                            let pause_str = if is_paused {
-                                "paused game"
-                            } else {
-                                "unpaused game"
-                            };
-                            log(LogLevel::Info, pause_str);
-                        }
-                        KeyCode::P => {
-                            is_stat_draw = !is_stat_draw;
-                            let stats_str = if is_stat_draw {
-                                "enabling"
-                            } else {
-                                "disabling"
-                            };
-                            log(LogLevel::Info, &format!("{stats_str} runtime stats output"));
-                        }
+                        KeyCode::Tab => toggle_debug_draw(&mut cfg.global),
+                        KeyCode::O => toggle_pause_state(&mut is_paused),
+                        KeyCode::P => toggle_stats_overlay(&mut is_stat_draw),
                         _ => {}
                     }
                     input.record_key_pressed(dk_key);
@@ -317,6 +322,32 @@ fn main() {
                 if is_key_released(mq_key) {
                     input.record_key_released(dk_key);
                 }
+            }
+
+            let in_game = app_state == AppState::Game;
+            let pad_events = gamepad.poll(&mut input, in_game, is_paused);
+            if pad_events.quit_app {
+                is_running = false;
+            }
+            if pad_events.toggle_debug {
+                toggle_debug_draw(&mut cfg.global);
+            }
+            if pad_events.toggle_stats {
+                toggle_stats_overlay(&mut is_stat_draw);
+            }
+            if (in_game && pad_events.pause_toggle) || (is_paused && pad_events.resume_with_confirm)
+            {
+                toggle_pause_state(&mut is_paused);
+                if !is_paused {
+                    input.clear_gamepad_presses();
+                }
+            }
+            if is_paused && pad_events.back_to_menu {
+                is_paused = false;
+                game.stop_audio(&mut audio);
+                input.clear_gamepad_presses();
+                menu.on_enter();
+                app_state = AppState::Menu;
             }
 
             if !is_running {
@@ -334,18 +365,38 @@ fn main() {
                 if !is_paused {
                     match app_state {
                         AppState::Title => {
+                            title.handle_input(&input);
                             title.update(tick_delta_s);
                             if title.is_done() {
+                                input.clear_gamepad_presses();
                                 menu.on_enter();
                                 app_state = AppState::Menu;
                             }
                         }
                         AppState::Menu => {
                             menu.update(tick_delta_s, &input);
+                            let delta = menu.take_profile_delta();
+                            if delta != 0 {
+                                cfg.controller_profile = if delta < 0 {
+                                    cfg.controller_profile.prev()
+                                } else {
+                                    cfg.controller_profile.next()
+                                };
+                                gamepad.set_configured_profile(cfg.controller_profile);
+                                log(
+                                    LogLevel::Info,
+                                    &format!(
+                                        "controller profile set to '{}'",
+                                        cfg.controller_profile.as_config_str()
+                                    ),
+                                );
+                            }
                             if menu.is_playtime() {
+                                input.clear_gamepad_presses();
                                 game.on_enter(&input, &mut rng, &cfg.global, &mut audio);
                                 app_state = AppState::Game;
                             } else if menu.is_title_time() {
+                                input.clear_gamepad_presses();
                                 title.on_enter();
                                 app_state = AppState::Title;
                             }
@@ -387,6 +438,8 @@ fn main() {
                 fps_tick_counter = 0;
             }
 
+            let pad_status = gamepad.status();
+
             // Render 224x256 virtual world.
             set_camera(&world_camera);
             clear_background(BLACK);
@@ -397,7 +450,7 @@ fn main() {
                 };
                 match app_state {
                     AppState::Title => title.draw(&mut renderer),
-                    AppState::Menu => menu.draw(&mut renderer, &hiscores),
+                    AppState::Menu => menu.draw_with_controller(&mut renderer, &hiscores, &pad_status),
                     AppState::Game => game.draw(&mut renderer, &cfg.global),
                     AppState::HiScore => name_reg.draw(&mut renderer, &hiscores),
                 }
@@ -486,6 +539,11 @@ fn main() {
                     stripe_border_radius_px,
                     fg_color,
                 );
+                if pad_status.connected_count > 0 {
+                    let hint = pad_status.active_profile.pause_hint_line();
+                    draw_rectangle(16.0, 88.0, (hint.len() as f32 * 8.5) + 12.0, 22.0, Color::from_rgba(0, 0, 0, 210));
+                    draw_text(hint, 22.0, 104.0, 14.0, WHITE);
+                }
             }
 
             next_frame().await;

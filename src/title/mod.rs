@@ -1,6 +1,7 @@
 use crate::assets::fonts::TextColor;
 use crate::assets::sprites::{draw_sprite, SpriteId};
 use crate::backend::Renderer;
+use crate::core::input::{Action, InputState};
 use crate::core::math::Vec2f;
 
 #[derive(Debug, Clone, Default)]
@@ -8,6 +9,7 @@ pub struct TitleState {
     flash_state: bool,
     flash_counter: i32,
     clock_s: f32,
+    skip_requested: bool,
 }
 
 impl TitleState {
@@ -23,6 +25,15 @@ impl TitleState {
         self.clock_s = 0.0;
         self.flash_state = false;
         self.flash_counter = 0;
+        self.skip_requested = false;
+    }
+
+    pub fn handle_input(&mut self, input: &InputState) {
+        if input.is_action_triggered(Action::MenuEnter)
+            || input.is_action_triggered(Action::SkipCutscene)
+        {
+            self.skip_requested = true;
+        }
     }
 
     pub fn update(&mut self, dt_s: f32) {
@@ -66,6 +77,6 @@ impl TitleState {
     }
 
     pub fn is_done(&self) -> bool {
-        self.clock_s > Self::TITLE_DURATION_S
+        self.skip_requested || self.clock_s > Self::TITLE_DURATION_S
     }
 }

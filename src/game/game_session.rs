@@ -130,6 +130,11 @@ impl GameSession {
         (self.gd.flags & FLAG_GAME_OVER) != 0
     }
 
+    pub fn stop_audio(&mut self, audio: &mut dyn Audio) {
+        audio.stop_sound(self.pid_scene_sound.take());
+        play::on_exit(audio, &mut self.play_sounds);
+    }
+
     pub fn draw(&self, renderer: &mut dyn Renderer, global: &GlobalSettings) {
         if self.gd.state == GameState::EnterCutscene {
             self.gd.cutscene_player.draw(renderer);
