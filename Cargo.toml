@@ -1,0 +1,11 @@
+[package]
+name = "donkey_kong_1981"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the Donkey Kong (1981) arcade remake originally written in C++ with Allegro5"
+
+[dependencies]
+fontdue = "0.9"
+hound = "3.5"
+macroquad = { version = "0.4.16", default-features = false }
+quad-snd = "0.2"

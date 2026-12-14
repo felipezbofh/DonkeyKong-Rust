@@ -1,0 +1,36 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Bundled macOS app
+*.app/
+*.dmg
+
+# Runtime-generated files
+highscore.txt
+
+# Original arcade ROMs & extracted assets (local only, not tracked in git)
+/orginal_rom/
+/assets/sprites/
+/assets/sounds/
+
+# Temporary / misc
+*.log
+.cargo/
+
+# build file
+/target/release/
