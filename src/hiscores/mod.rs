@@ -7,6 +7,7 @@ use crate::core::config::IniFile;
 use crate::core::input::{Action, InputState};
 use crate::core::log::{log, LogLevel};
 use crate::core::math::Vec2i;
+use crate::core::paths::resolve_hiscore_path;
 
 pub const SCORE_NAME_LEN: usize = 3;
 pub const HISCORE_TABLE_SIZE: usize = 5;
@@ -37,7 +38,7 @@ pub struct HiscoresState {
 
 impl Default for HiscoresState {
     fn default() -> Self {
-        Self::new(HISCORE_FILEPATH)
+        Self::new(resolve_hiscore_path(HISCORE_FILEPATH))
     }
 }
 

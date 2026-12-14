@@ -9,3 +9,10 @@ fontdue = "0.9"
 hound = "3.5"
 macroquad = { version = "0.4.16", default-features = false }
 quad-snd = "0.2"
+
+[package.metadata.bundle]
+name = "Donkey Kong (1981)"
+identifier = "com.ianmurfinxyz.donkey-kong-1981"
+category = "Arcade Game"
+short_description = "Rust port of the 1981 Donkey Kong arcade remake"
+resources = ["assets"]

@@ -12,6 +12,7 @@ use donkey_kong_1981::core::global::GlobalSettings;
 use donkey_kong_1981::core::input::{InputState, Key};
 use donkey_kong_1981::core::log::{log, LogLevel};
 use donkey_kong_1981::core::math::{IRect, Rect as DkRect, Vec2f};
+use donkey_kong_1981::core::paths::resolve_config_path;
 use donkey_kong_1981::core::rand::Xorwow;
 use donkey_kong_1981::game::constants::{WORLD_HEIGHT_PX, WORLD_WIDTH_PX};
 use donkey_kong_1981::game::GameSession;
@@ -198,7 +199,7 @@ fn toggle_stats_overlay(is_stat_draw: &mut bool) {
 }
 
 fn main() {
-    let mut cfg = load_config(CONFIG_FILEPATH);
+    let mut cfg = load_config(resolve_config_path(CONFIG_FILEPATH));
     let mut hiscores = HiscoresState::default();
     hiscores.load_hiscores();
     let mut top_hiscore = hiscores.get_top_hiscore();

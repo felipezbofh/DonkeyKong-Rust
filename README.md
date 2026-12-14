@@ -59,6 +59,9 @@ cargo run --release
 
 # Or build release binary
 cargo build --release
+
+# Or build a macOS .app / .dmg bundle (packages assets/ into Contents/Resources/)
+cargo bundle --release
 ```
 
 Run the unit and asset-loader test suite:

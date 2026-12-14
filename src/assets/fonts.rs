@@ -8,6 +8,7 @@ use macroquad::prelude::{
 use crate::assets::fallback::fallback_font_glyph;
 use crate::backend::Rgb;
 use crate::core::log::{log, LogLevel};
+use crate::core::paths::resolve_asset_path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(usize)]
@@ -56,7 +57,8 @@ pub struct BitmapFont {
 }
 
 pub fn load_font_bytes_or_none() -> Option<Vec<u8>> {
-    match fs::read(FONT_PATH) {
+    let font_path = resolve_asset_path(FONT_PATH);
+    match fs::read(&font_path) {
         Ok(bytes) => Some(bytes),
         Err(_) => {
             log(

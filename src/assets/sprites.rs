@@ -2,6 +2,7 @@ use crate::assets::fallback::build_fallback_sheet;
 use crate::backend::Renderer;
 use crate::core::log::{log, LogLevel, FMT_BOLD, FMT_CLEAR};
 use crate::core::math::{Rect, Vec2f, Vec2i};
+use crate::core::paths::resolve_asset_path;
 use std::fs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -587,7 +588,7 @@ pub fn load_sprite_sheets() -> [LoadedSpriteSheet; SpriteSheetId::COUNT] {
             LogLevel::Info,
             &format!("loading sprite sheet '{FMT_BOLD}{name}{FMT_CLEAR}'."),
         );
-        let full_path = format!("{SS_PATH}{name}");
+        let full_path = resolve_asset_path(&format!("{SS_PATH}{name}"));
         match fs::read(&full_path) {
             Ok(bytes) => out.push(LoadedSpriteSheet::Png(bytes)),
             Err(_) => {

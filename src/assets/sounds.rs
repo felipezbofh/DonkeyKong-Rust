@@ -7,6 +7,7 @@ use quad_snd::{AudioContext, PlaySoundParams, Playback, Sound};
 use crate::assets::fallback::synthesize_fallback_wav;
 use crate::backend::Audio;
 use crate::core::log::{log, LogLevel, FMT_BOLD, FMT_CLEAR};
+use crate::core::paths::resolve_asset_path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(usize)]
@@ -93,7 +94,7 @@ pub fn load_sound_bytes() -> [Vec<u8>; SoundId::COUNT] {
             LogLevel::Info,
             &format!("loading sound '{FMT_BOLD}{filename}{FMT_CLEAR}'."),
         );
-        let full_path = format!("{SND_PATH}{filename}");
+        let full_path = resolve_asset_path(&format!("{SND_PATH}{filename}"));
         match fs::read(&full_path) {
             Ok(bytes) => raw_files.push(bytes),
             Err(_) => {
