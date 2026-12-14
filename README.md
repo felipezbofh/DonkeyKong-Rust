@@ -30,7 +30,23 @@ Note that original arcade ROM binaries (`orginal_rom/`) and assets extracted fro
 
 - **Built-in fallbacks (`src/assets/fallback.rs`)**: On a fresh clone without external PNG/WAV files, the game automatically uses built-in procedural sprites, procedural synthesized WAV audio, and the built-in 8x8 pixel bitmap font (with optional TrueType override support at `assets/fonts/PressStart2P-Regular.ttf`).
 - **Placeholder `.wav` generator**: You can materialize procedural `.wav` files into `assets/sounds/` using `cargo run --example export_wavs`.
-- **Local ROM assets (optional)**: If you supply your own 1981 Donkey Kong ROM set locally in `orginal_rom/`, sprite sheets placed in `assets/sprites/` (`jump_man.png`, `world.png`, `kong.png`, `title.png`) and `.wav` files in `assets/sounds/` are loaded automatically at startup when present on disk.
+- **Extracting Original Arcade Assets (`scripts/extract_rom_assets.py`)**: If you supply your own 1981 Donkey Kong (`dkong`) ROM set in `orginal_rom/`, you can extract the arcade sprite sheets and sound effects locally with zero third-party Python dependencies (Python 3 standard library only):
+
+  ```sh
+  python3 scripts/extract_rom_assets.py
+  ```
+
+  - **Required ROM files in `orginal_rom/` (15 files)**:
+    - Color PROMs (`256 B` each): `c-2j.bpr`, `c-2k.bpr`, `v-5e.bpr`
+    - 8x8 tile / bitmap font ROMs (`2048 B` each): `v_5h_b.bin`, `v_3pt.bin`
+    - 16x16 sprite ROMs (`2048 B` each): `l_4m_b.bin`, `l_4n_b.bin`, `l_4r_b.bin`, `l_4s_b.bin`
+    - Z80 program ROMs (`4096 B` each): `c_5et_g.bin`, `c_5ct_g.bin`, `c_5bt_g.bin`, `c_5at_g.bin`
+    - Intel 8035 sound MCU & sample ROMs (`2048 B` each): `s_3i_b.bin`, `s_3j_b.bin`
+  - **How the extraction pipeline works**:
+    1. **Graphics (`assets/sprites/*.png`)**: Decodes the resistor-weighted RGB color PROMs (`c-2j.bpr` + `c-2k.bpr`) and title color map (`v-5e.bpr`), de-rotates 2bpp planar `8x8` tiles and `16x16` sprites into upright orientation, and composites multi-tile sprites (Donkey Kong OAM tables, Pauline poses, bonus boxes, and the RLE title logo from the Z80 ROMs) into `jump_man.png`, `world.png`, `kong.png`, and `title.png`.
+    2. **Audio (`assets/sounds/*.wav`)**: Emulates the Intel 8035 (`MCS-48`) sound MCU running `s_3i_b.bin` + `s_3j_b.bin` at 400 kHz machine cycles to capture all looping BGM tracks and triggerable SFX/jingles (filtered through a 35 Hz DC blocker and 8.5 kHz speaker low-pass filter), alongside discrete analog circuit models for `run.wav` (`0x7D00`) and `jump.wav` (`0x7D01`), writing all 19 44.1 kHz 16-bit mono WAV files.
+    3. **8x8 Arcade Font (`--print-font`)**: Optionally passes `--print-font` to dump the extracted `8x8` tile glyphs from `v_5h_b.bin` + `v_3pt.bin` matching the built-in `FONT_8X8` table in `src/assets/fallback.rs`.
+  - Useful flags: `--rom-dir <DIR>`, `--out-dir <DIR>`, `--sprites-only`, `--sounds-only`, and `--print-font`. Once extracted, the game automatically loads the local PNGs and WAVs at startup.
 
 ## Building & Running
 
@@ -99,4 +115,5 @@ fullscreen = 0
 - `src/title/`, `src/menu/`, `src/hud/`, `src/hiscores/` — UI states and persistent `assets/hiscores.ini` leaderboard
 - `src/core/` — INI config, math, PRNG, input state, animation helpers, and logging
 - `assets/` — runtime data (`hiscores.ini`) plus gitignored local `sprites/` and `sounds/` directories (if populated locally)
+- `scripts/` — ROM asset extractor (`extract_rom_assets.py`, pure Python stdlib)
 - `examples/` — helper tools (`export_wavs.rs`)
